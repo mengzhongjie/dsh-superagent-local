@@ -50,8 +50,8 @@ export function DeploymentPage({ setup, form, accounts: showAccounts, head = fal
       return { revision: revision + 1, restarting: false }
     } })
   const accounts = setup.accounts
-  // Remote browsers (`memory` mode) are read-only; `unavailable` indicates `dsh-superagent` is still starting.
-  const readOnlyHint = !form ? t('deploymentNoForms') : snapshot?.mode === 'memory' ? t('deploymentReadOnly')
+  // `unavailable` indicates that `dsh-superagent` is still starting; writes are disabled while it is unavailable.
+  const readOnlyHint = !form ? t('deploymentNoForms')
     : snapshot?.status === 'loading' ? t('loading') : snapshot?.status === 'unavailable' ? t('deploymentUnavailable')
     : !editable ? t('deploymentReadOnly') : undefined
   // 禁用交给外层 fieldset 一处承担，同时逐控件 disabled（jsdom 不实现 fieldset 的禁用语义，只靠 fieldset 断言会假通过）。

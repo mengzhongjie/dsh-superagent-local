@@ -137,7 +137,7 @@ async function start() {
     get: (id: string) => ({ id, path: id, title: id }),
     resolveByPath: async (path: string) => ({ id: path, path, title: path }),
   },
-    sessionController: { create, resolveAgent, selectModel: async () => {}, rename: async () => {}, inspect: async () => ({ events: [] }) },
+    sessionController: { create, resolveAgent, selectModel: async () => {}, rename: async () => {}, events: async () => ({ records: [], hasMore: false }) },
     sessionPersistence: { flush: async () => {}, open: async () => history }, permissionPresets: { set: () => {} }, subprocess,
     webServer: { host: '127.0.0.1', port: 3082, register: () => () => {} } }
   for (const [name, service] of Object.entries(services)) ctx.reflect.provide(name, service)

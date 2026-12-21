@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { THREAD_FILTERS, TICKET_FILTERS, type Api, type ApiResponse, type RouteParams } from './api.ts'
 import { sourceSkills } from './context.ts'
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
 import { PromptConflict, SKILL_NAME, SKILL_PREFIX, TEAM_SECTIONS, builtInBase, builtInParts, defaultPrompts, savePrompts, type Prompts }
   from './prompts.ts'
 import { policyVersion } from '../policy.ts'
@@ -366,7 +366,9 @@ export function registerHttp(ctx: Context, runtime: HttpHost): () => void {
   if (!loopback) throw new Error(`Orchestrator management requires a loopback Web server; configured host is "${host}"`)
   // 写操作还要过宿主页面凭据这一关：标记头谁都能伪造，宿主的登录态不能。
   // 读操作维持原样，避免探针一旦失真就让整块面板变成空白。
-  const credential = runtime.hostAuth ?? pageCredential(ctx.webServer.port)
+  const port = ctx.webServer.port
+  if (port === undefined) throw new Error('Orchestrator management requires a listening Web server (port is unavailable)')
+  const credential = runtime.hostAuth ?? pageCredential(port)
   /** 任何 500 的细节只进日志：响应里留一个 id，事后能按它反查。 */
   const internal = (id: string, error: unknown) => ctx.logger.error('orchestrator api: internal error %s: %s', id,
     error instanceof Error ? error.stack ?? error.message : String(error))
@@ -375,7 +377,7 @@ export function registerHttp(ctx: Context, runtime: HttpHost): () => void {
     ctx.webServer.register({ kind: 'prefix', path: '/orchestrator', handler: async (req, res) => {
       const url = new URL(req.url ?? '/', 'http://localhost')
       if (!url.pathname.startsWith('/orchestrator/api/')) { res.writeHead(404); res.end(); return }
-      if (!sameOrigin(req, ctx.webServer.port)) { json(res, 403, { error: 'Same-origin management request required' }); return }
+      if (!sameOrigin(req, port)) { json(res, 403, { error: 'Same-origin management request required' }); return }
       const method = req.method ?? 'GET'
       // 注入的 hostAuth 万一抛错也按放行处理：拦人的开关坏了，不该顺手把管理 API 一起关掉。
       if (method !== 'GET' && method !== 'HEAD' && !await credential(req).catch(() => true)) {
